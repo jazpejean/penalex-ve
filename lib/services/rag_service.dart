@@ -47,12 +47,14 @@ class RAGService {
           .take(limit)
           .toList();
 
-      // Si el fulltext no encontró nada, el worker semántico (Qdrant) sí
-      // puede: recupera por significado, no por palabra exacta.
-      if (utiles.isEmpty) {
-        return await _buscarEnWorkerSemantico(consulta, limit);
+      // Combinar SIEMPRE texto + semántico: el fulltext puede traer
+      // coincidencias parciales irrelevantes y el útil estar en Qdrant.
+      final semanticas = await _buscarEnWorkerSemantico(consulta, limit);
+      final combinadas = <SentenciaModel>[...utiles];
+      for (final s in semanticas) {
+        if (!combinadas.any((x) => x.id == s.id)) combinadas.add(s);
       }
-      return utiles;
+      return combinadas.take(limit).toList();
     } catch (e) {
       debugPrint('❌ RAGService.buscarJurisprudenciaRelevante: $e');
       return [];
