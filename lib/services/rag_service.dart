@@ -50,8 +50,10 @@ class RAGService {
       // Combinar SIEMPRE texto + semántico: el fulltext puede traer
       // coincidencias parciales irrelevantes y el útil estar en Qdrant.
       final semanticas = await _buscarEnWorkerSemantico(consulta, limit);
-      final combinadas = <SentenciaModel>[...utiles];
-      for (final s in semanticas) {
+      // Las semánticas van PRIMERO: son las relevantes por significado; el
+      // fulltext suele traer coincidencias parciales irrelevantes.
+      final combinadas = <SentenciaModel>[...semanticas];
+      for (final s in utiles) {
         if (!combinadas.any((x) => x.id == s.id)) combinadas.add(s);
       }
       return combinadas.take(limit).toList();
