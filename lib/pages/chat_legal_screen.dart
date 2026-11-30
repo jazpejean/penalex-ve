@@ -455,9 +455,8 @@ class _ChatLegalScreenState extends State<ChatLegalScreen> {
   Future<void> _enviarMensaje() async {
     Haptics.light();
     final contenido = _messageController.text.trim();
-    if ((contenido.isEmpty && _attachedFiles.isEmpty) ||
-        _currentConversationId == null) {
-      debugPrint('⚠️ No se puede enviar: contenido vacío o sin conversación');
+    if (contenido.isEmpty && _attachedFiles.isEmpty) {
+      debugPrint('⚠️ No se puede enviar: contenido vacío');
       return;
     }
 
