@@ -64,6 +64,7 @@ jobs:
           FIREBASE_API_KEY_WEB=${{ secrets.FIREBASE_API_KEY_WEB }}
           FIREBASE_APP_ID_WEB=${{ secrets.FIREBASE_APP_ID_WEB }}
           FIREBASE_AUTH_DOMAIN=${{ secrets.FIREBASE_AUTH_DOMAIN }}
+          BRIDGE_URL=https://penalex-auth-bridge.ignaciojazpe47.workers.dev
           ENVEOF
           echo ".env generado ($(wc -l < .env) líneas)"
 

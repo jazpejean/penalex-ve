@@ -7,6 +7,10 @@
 library;
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/chat_message.dart';
 import '../models/sentencia_model.dart';
 import '../pages/glosario_screen.dart';
@@ -38,10 +42,17 @@ class RAGService {
       );
 
       // Descartar resultados sin número de sentencia (poco útiles como cita).
-      return sentencias
+      final utiles = sentencias
           .where((s) => s.numeroSentencia.isNotEmpty && s.numeroSentencia != 'null')
           .take(limit)
           .toList();
+
+      // Si el fulltext no encontró nada, el worker semántico (Qdrant) sí
+      // puede: recupera por significado, no por palabra exacta.
+      if (utiles.isEmpty) {
+        return await _buscarEnWorkerSemantico(consulta, limit);
+      }
+      return utiles;
     } catch (e) {
       debugPrint('❌ RAGService.buscarJurisprudenciaRelevante: $e');
       return [];
@@ -373,4 +384,58 @@ class RAGService {
     final t = v.trim();
     return (t.isEmpty || t == 'null') ? '' : t;
   }
+
+  /// Recupera sentencias por significado desde el worker (Qdrant) y las
+  /// hidrata desde Supabase. Devuelve [] si no hay worker o falla.
+  static Future<List<SentenciaModel>> _buscarEnWorkerSemantico(
+    String consulta,
+    int limit,
+  ) async {
+    final String url = dotenv.env['BRIDGE_URL'] ?? '';
+    if (url.isEmpty) return [];
+    try {
+      final http.Response res = await http
+          .post(
+            Uri.parse('$url/buscar/semantica'),
+            headers: <String, String>{'Content-Type': 'application/json'},
+            body: jsonEncode(<String, dynamic>{
+              'query': consulta,
+              'categoria': 'sentencia',
+              'limite': limit * 3,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode != 200) return [];
+
+      final Map<String, dynamic> data =
+          jsonDecode(res.body) as Map<String, dynamic>;
+      final List<dynamic> resultados =
+          (data['resultados'] as List<dynamic>?) ?? <dynamic>[];
+
+      final List<String> ids = <String>[];
+      for (final dynamic r in resultados) {
+        final String? id = (r as Map<String, dynamic>)['documento_id'] as String?;
+        if (id != null && id.isNotEmpty && !ids.contains(id)) ids.add(id);
+      }
+      if (ids.isEmpty) return [];
+
+      final List<dynamic> filas = await Supabase.instance.client
+          .from('sentencias')
+          .select('*')
+          .inFilter('id', ids)
+          .limit(limit);
+
+      return filas
+          .map((dynamic f) =>
+              SentenciaModel.fromSupabase(f as Map<String, dynamic>))
+          .where((SentenciaModel s) =>
+              s.numeroSentencia.isNotEmpty && s.numeroSentencia != 'null')
+          .take(limit)
+          .toList();
+    } catch (e) {
+      debugPrint('⚠️ RAG semántico (worker) falló: $e');
+      return [];
+    }
+  }
+
 }
