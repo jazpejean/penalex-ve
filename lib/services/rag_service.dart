@@ -176,8 +176,7 @@ class RAGService {
       return MessageSource(
         type: SourceType.doctrina,
         title: 'Criterio de la Sala${art.isNotEmpty ? ' · Art. $art' : ''}',
-        reference:
-            '${instrumento.isNotEmpty ? '$instrumento · ' : ''}Sentencia ${d['sentencia_id']}',
+        reference: instrumento.isNotEmpty ? instrumento : 'Criterio de la Sala',
         excerpt: texto.length > 300 ? '${texto.substring(0, 300)}...' : texto,
       );
     }).toList();
@@ -247,8 +246,7 @@ class RAGService {
       return MessageSource(
         type: SourceType.doctrina,
         title: titulo,
-        reference:
-            '${pagina.isNotEmpty ? '$pagina · ' : ''}Sentencia ${c['sentencia_id']}',
+        reference: pagina.isNotEmpty ? pagina : 'Cita doctrinal',
         excerpt: evidencia.length > 300
             ? '${evidencia.substring(0, 300)}...'
             : evidencia,
