@@ -203,11 +203,17 @@ class _RedactorDocumentosScreenState extends State<RedactorDocumentosScreen> {
             : '\nEXPEDIENTE ACTIVO: ${exp.numeroExpediente} · Imputado: ${exp.imputado}'
                 '${exp.delitos != null && exp.delitos!.isNotEmpty ? ' · Delitos: ${exp.delitos}' : ''}'
                 '${exp.tribunalNombre != null ? ' · Tribunal: ${exp.tribunalNombre}' : ''}\n';
+        // Los documentos judiciales son enormes (300k+ caracteres) y exceden
+        // el contexto del modelo: se recorta a una porción manejable.
+        final String textoAcotado = extractedText.length > 24000
+            ? '${extractedText.substring(0, 24000)}\n\n[...texto recortado por longitud...]'
+            : extractedText;
+
         final combinedMessage = '''$contextoExpediente
 $text
 
-DOCUMENTOS ADJUNTOS (leídos con IA de visión):
-$extractedText
+DOCUMENTOS ADJUNTOS (leídos sin IA):
+$textoAcotado
 
 Analiza los documentos adjuntos y extrae información relevante para el documento legal que estamos redactando (fechas, nombres, tribunal, delito, decisión, etc.). Si encuentras datos útiles, úsalos para prellenar campos automáticamente.''';
 
