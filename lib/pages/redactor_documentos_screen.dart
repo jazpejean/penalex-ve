@@ -468,35 +468,38 @@ Analiza los documentos adjuntos y extrae información relevante para el document
                       _chip('Grande', 'grande', tamano, (v) => setModalState(() => tamano = v)),
                     ],
                   ),
-                  const SizedBox(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          _seleccionarMembrete();
-                        },
-                        icon: const Icon(Icons.upload),
-                        label: Text(config.url == null ? 'Subir' : 'Reemplazar'),
-                      ),
-                      if (config.url != null)
-                        OutlinedButton.icon(
-                          onPressed: () async {
-                            Navigator.pop(context);
-                            Haptics.heavy();
-                            await MembreteService.eliminarMembrete();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('✅ Membrete eliminado')),
-                              );
-                            }
-                          },
-                          icon: const Icon(Icons.delete),
-                          label: const Text('Quitar'),
-                        ),
-                    ],
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        _seleccionarMembrete();
+                      },
+                      icon: const Icon(Icons.upload),
+                      label: Text(config.url == null ? 'Subir membrete' : 'Reemplazar membrete'),
+                    ),
                   ),
+                  if (config.url != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          Navigator.pop(context);
+                          Haptics.heavy();
+                          await MembreteService.eliminarMembrete();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('✅ Membrete eliminado')),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.delete),
+                        label: const Text('Quitar membrete'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,

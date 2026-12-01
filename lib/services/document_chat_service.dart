@@ -160,6 +160,18 @@ class DocumentChatService {
       return await startDocumentCreation(userMessage);
     }
 
+    // Si el usuario pregunta algo (no responde el campo), NO se guarda como
+    // valor: se responde con el estado del formulario y se sigue igual.
+    if (_esPregunta(userMessage)) {
+      return _responderPregunta();
+    }
+
+    // Si adjuntó un documento, extraer TODOS los campos de una vez: guardar
+    // la sentencia completa como valor de un solo campo era el error.
+    if (userMessage.contains('DOCUMENTOS ADJUNTOS')) {
+      return await _extraerCamposDelDocumento(userMessage);
+    }
+
     final template = _templateService.getTemplateById(_currentTemplateId);
     if (template == null) {
       return 'Error: Template no encontrado';
@@ -468,6 +480,50 @@ class DocumentChatService {
         '¿Deseas redactar otro documento?';
   }
 
+
+  /// Extrae todos los campos del formulario a partir del documento adjunto.
+  Future<String> _extraerCamposDelDocumento(String mensaje) async {
+    final String campos = _remainingFields
+        .map((f) => '- ${f.key}: ${f.label}')
+        .join('\n');
+
+    final String prompt = '''
+Eres un asistente jurídico venezolano. Del documento adjunto, extrae los datos
+que pide el formulario.
+
+Devuelve SOLO un objeto JSON, sin markdown, con una clave por campo.
+Si un dato no aparece en el documento, usa cadena vacía. No inventes.
+
+CAMPOS:
+$campos
+
+DOCUMENTO:
+$mensaje
+''';
+
+    try {
+      final String respuesta = await _askAI(prompt);
+      final int inicio = respuesta.indexOf('{');
+      final int fin = respuesta.lastIndexOf('}');
+      if (inicio >= 0 && fin > inicio) {
+        final Map<String, dynamic> datos =
+            jsonDecode(respuesta.substring(inicio, fin + 1))
+                as Map<String, dynamic>;
+        for (final TemplateField f in _remainingFields) {
+          final String valor = (datos[f.key] ?? '').toString().trim();
+          if (valor.isNotEmpty) _collectedData[f.key] = valor;
+        }
+      }
+    } catch (e) {
+      debugPrint('⚠️ No se pudieron extraer los campos: $e');
+    }
+
+    _currentFieldIndex = _remainingFields.length;
+    final template = _templateService.getTemplateById(_currentTemplateId);
+    if (template == null) return 'Error: Template no encontrado';
+    return await _generateFinalDocument(template);
+  }
+
   Future<String> _extractValue(String userMessage, TemplateField field) async {
     // Para campos simples, usar el mensaje directamente
     if (field.type == FieldType.text || field.type == FieldType.multiline) {
@@ -545,6 +601,43 @@ class DocumentChatService {
         '⚠️ **IMPORTANTE**: Este documento fue generado por IA. '
         'Debe ser revisado y ajustado por un abogado antes de presentarlo ante tribunales.\n\n'
         '¿Deseas redactar otro documento?';
+  }
+
+
+  /// Detecta si el mensaje es una pregunta del usuario (no una respuesta).
+  bool _esPregunta(String msg) {
+    final m = msg.trim().toLowerCase();
+    if (m.isEmpty) return false;
+    if (m.endsWith('?')) return true;
+    const inicios = <String>[
+      'que ', 'qué ', 'cual ', 'cuál ', 'como ', 'cómo ', 'por que',
+      'por qué', 'donde ', 'dónde ', 'cuando ', 'cuándo ', 'quien ',
+      'quién ', 'me puedes', 'puedes', 'explica', 'dime ', 'resume',
+    ];
+    return inicios.any(m.startsWith);
+  }
+
+  /// Responde una pregunta con el estado real del formulario, sin avanzar.
+  String _responderPregunta() {
+    final template = _templateService.getTemplateById(_currentTemplateId);
+    final buffer = StringBuffer();
+    buffer.writeln('Estás redactando: ${template?.name ?? 'un documento'}');
+    buffer.writeln('');
+    if (_collectedData.isEmpty) {
+      buffer.writeln('Todavía no me has dado datos.');
+    } else {
+      buffer.writeln('Datos que ya tengo:');
+      _collectedData.forEach((k, v) {
+        final valor = v.toString().trim();
+        if (valor.isNotEmpty) buffer.writeln('- $k: $valor');
+      });
+    }
+    if (_currentFieldIndex < _remainingFields.length) {
+      buffer.writeln('');
+      buffer.writeln(
+          'Lo próximo que necesito es: ${_remainingFields[_currentFieldIndex].label}');
+    }
+    return buffer.toString();
   }
 
   bool _esRevision(String msg) {
