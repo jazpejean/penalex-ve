@@ -1,6 +1,9 @@
 name: build_apk_debug
 
 on:
+  push:
+    paths:
+      - ".github/workflows/build_apk_debug.yml"
   workflow_dispatch:
 
 jobs:
