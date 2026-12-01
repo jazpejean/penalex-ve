@@ -26,6 +26,7 @@ import 'package:archive/archive.dart';
 import 'package:xml/xml.dart';
 import 'dart:convert';
 import 'package:syncfusion_flutter_pdf/pdf.dart' as sfpdf;
+import '../services/doc_extractor.dart';
 
 class RedactorDocumentosScreen extends StatefulWidget {
   /// Instrucción inicial (en lenguaje natural) que se envía automáticamente
@@ -179,10 +180,14 @@ class _RedactorDocumentosScreenState extends State<RedactorDocumentosScreen> {
               extractedText += '\n\n=== ${attachment.fileName} ===\n'
                   '${textoPdf.isEmpty ? '⚠️ PDF sin texto extraíble' : textoPdf}';
             } else if (attachment.type == AttachmentType.document) {
-              final String textoDoc =
-                  attachment.filePath.toLowerCase().endsWith('.docx')
-                      ? await _extraerTextoDocx(attachment.filePath)
-                      : '';
+              final String ruta = attachment.filePath.toLowerCase();
+              String textoDoc = '';
+              if (ruta.endsWith('.docx')) {
+                textoDoc = await _extraerTextoDocx(attachment.filePath);
+              } else if (ruta.endsWith('.doc')) {
+                textoDoc = DocExtractor.extraer(
+                    await File(attachment.filePath).readAsBytes());
+              }
               extractedText += '\n\n=== ${attachment.fileName} ===\n'
                   '${textoDoc.isEmpty ? '📝 Documento adjunto' : textoDoc}';
             }
