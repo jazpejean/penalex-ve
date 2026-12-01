@@ -23,6 +23,7 @@ import '../providers/expediente_activo_provider.dart';
 import '../widgets/selector_expediente_sheet.dart';
 import '../config/app_tokens.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../services/rag_service.dart';
 
 /// Modelo para archivos adjuntos
 class AttachedFile {
@@ -453,6 +454,57 @@ class _ChatLegalScreenState extends State<ChatLegalScreen> {
     );
   }
 
+
+  /// Diagnóstico del RAG: consulta el worker y muestra cuántas sentencias
+  /// devuelve, con su cita completa. Sirve para ver en el teléfono dónde falla.
+  Future<void> _diagnosticoRag() async {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const AlertDialog(
+        title: Text('Diagnóstico del RAG'),
+        content: Text('Consultando el worker semántico…'),
+      ),
+    );
+
+    String resultado;
+    try {
+      final sentencias = await RAGService.buscarJurisprudenciaRelevante(
+        consulta: 'dolo eventual',
+        limit: 5,
+      );
+      if (sentencias.isEmpty) {
+        resultado = 'El worker devolvió 0 sentencias.';
+      } else {
+        final buffer = StringBuffer(
+            'El worker devolvió ${sentencias.length} sentencias:\n\n');
+        for (final s in sentencias) {
+          buffer.writeln(
+              'Nº ${s.numeroSentencia} · ${s.sala} · ${s.fechaSentencia} · ${s.ponente}');
+        }
+        resultado = buffer.toString();
+      }
+    } catch (e) {
+      resultado = 'Error al consultar el worker:\n$e';
+    }
+
+    if (!mounted) return;
+    Navigator.pop(context);
+    showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Diagnóstico del RAG'),
+        content: SingleChildScrollView(child: Text(resultado)),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cerrar'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _enviarMensaje() async {
     Haptics.light();
     final contenido = _messageController.text.trim();
@@ -823,6 +875,11 @@ color: AppColors.dorado,
               PopupMenuItem(value: 'pdf', child: Text('Exportar PDF')),
               PopupMenuItem(value: 'word', child: Text('Exportar Word')),
             ],
+          ),
+          IconButton(
+            icon: const Icon(Icons.bug_report_outlined, color: AppColors.dorado),
+            onPressed: _diagnosticoRag,
+            tooltip: 'Diagnóstico del RAG',
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
