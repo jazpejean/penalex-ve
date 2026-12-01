@@ -65,16 +65,26 @@ class DocumentChatService {
         await _obtenerJurisprudenciaContexto(consulta);
     final contextoDoctrinal = await _obtenerDoctrinasContexto(consulta);
 
-    final prompt = 'Redacta un escrito/documento legal venezolano a partir de '
-        'la siguiente indicación del usuario. Determina el tipo de documento y '
-        'su estructura según el COPP o la ley aplicable. Usa la terminología '
-        'correcta (imputado en control, acusado en juicio, penado en ejecución). '
-        'Adapta el formato a las indicaciones; si falta un dato esencial, '
-        'indícalo al final en "DATOS FALTANTES" (NO dejes marcadores [Completar]). '
-        'Escribe el documento completo y BIEN FUNDAMENTADO: cada afirmación '
-        'jurídica debe apoyarse en un artículo, una sentencia o un autor. '
-        'Cita las sentencias con número, sala, fecha y ponente; las doctrinas '
-        'con autor, obra y página.\n\n'
+    final prompt = 'Redacta un escrito legal venezolano EXTENSO y FUNDAMENTADO. '
+        'No resumas y no escribas tres párrafos: un recurso de apelación '
+        'desarrolla cada vicio en su propio capítulo.\n\n'
+        'MÉTODO OBLIGATORIO:\n'
+        '1. Analiza el texto de la sentencia y encuentra sus puntos débiles: '
+        'falta o insuficiencia de motivación, incongruencia, valoración '
+        'arbitraria de pruebas, errónea aplicación o inaplicación de una norma, '
+        'quebrantamiento de formas sustanciales.\n'
+        '2. Para cada vicio, TRANSCRIBE el extracto textual de la sentencia que '
+        'lo evidencia (entre comillas) y explica por qué es un vicio.\n'
+        '3. Funda cada vicio con la norma aplicable (ley especial primero), '
+        'jurisprudencia del TSJ (sala, número, fecha y ponente) y doctrina '
+        '(autor, obra y página) tomadas de las fuentes entregadas.\n'
+        '4. Usa la terminología correcta (imputado en control, acusado en '
+        'juicio, penado en ejecución).\n'
+        '5. Estructura: identificación, legitimación, oportunidad con el lapso '
+        'correcto, antecedentes, vicios (uno por capítulo con su fundamento), '
+        'petitorio.\n'
+        '6. Extensión mínima: 800 palabras. No dejes marcadores [Completar]: si '
+        'falta un dato, indícalo al final en DATOS FALTANTES.\n\n'
         'INDICACIÓN: $userMessage\n\n'
         '${contextoLegal.isNotEmpty ? 'LEYES: $contextoLegal\n\n' : ''}'
         '${contextoJurisprudencial.isNotEmpty ? 'JURISPRUDENCIA: $contextoJurisprudencial\n\n' : ''}'
@@ -526,6 +536,8 @@ class DocumentChatService {
 
     final String prompt = '''
 - Nunca uses abreviaturas ni siglas. Escribe los nombres completos: Código Orgánico Procesal Penal (no COPP), Código Penal (no CP), Ley Orgánica para la Protección de Niños, Niñas y Adolescentes (no LOPNNA), Tribunal Supremo de Justicia (no TSJ), Sala Constitucional (no scon), Sala de Casación Penal (no scp), Corte de Apelaciones, Juzgado de Control.
+- MATERIAS ESPECIALES: si el caso es de violencia de género, aplica la Ley Orgánica sobre el Derecho de las Mujeres a una Vida Libre de Violencia. El recurso de apelación se interpone dentro de los TRES (3) días hábiles siguientes a la notificación, conforme al artículo 109 de esa ley, NO el lapso de diez días del artículo 445 del Código Orgánico Procesal Penal. No cites el COPP como norma rectora en materias especiales; cita la ley especial aplicable y, subsidiariamente, el COPP solo si la ley remite a él.
+
 Eres un asistente jurídico venezolano. Del documento adjunto, extrae los datos
 que pide el formulario.
 
