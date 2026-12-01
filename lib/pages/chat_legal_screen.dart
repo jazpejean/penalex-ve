@@ -22,6 +22,7 @@ import 'package:provider/provider.dart';
 import '../providers/expediente_activo_provider.dart';
 import '../widgets/selector_expediente_sheet.dart';
 import '../config/app_tokens.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Modelo para archivos adjuntos
 class AttachedFile {
@@ -1357,11 +1358,25 @@ color: AppColors.dorado,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      '${source.title} - ${source.reference}',
-                      style: TextStyle(
-                        color: TemaGlobal.textoSecundario,
-                        fontSize: 11,
+                    child: InkWell(
+                      onTap: (source.url != null && source.url!.isNotEmpty)
+                          ? () => launchUrl(
+                                Uri.parse(source.url!),
+                                mode: LaunchMode.externalApplication,
+                              )
+                          : null,
+                      child: Text(
+                        '${source.title} · ${source.reference}',
+                        style: TextStyle(
+                          color: (source.url != null && source.url!.isNotEmpty)
+                              ? AppColors.acento
+                              : TemaGlobal.textoSecundario,
+                          fontSize: 11,
+                          decoration:
+                              (source.url != null && source.url!.isNotEmpty)
+                                  ? TextDecoration.underline
+                                  : null,
+                        ),
                       ),
                     ),
                   ),
