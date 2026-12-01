@@ -210,7 +210,7 @@ class ChatLegalExportService {
           padding: pw.EdgeInsets.only(top: 8, bottom: 4),
           child: pw.Text(
             _markdownAPlano(texto),
-            textAlign: nivel <= 1 ? pw.TextAlign.left : pw.TextAlign.center,
+            textAlign: pw.TextAlign.center,
             style: pw.TextStyle(
               fontSize: nivel <= 1 ? 18 : (nivel <= 2 ? 16 : 14),
               fontWeight: pw.FontWeight.bold,
