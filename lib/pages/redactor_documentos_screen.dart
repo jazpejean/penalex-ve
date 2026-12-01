@@ -225,6 +225,10 @@ Analiza los documentos adjuntos y extrae información relevante para el document
           contenido: doc,
         );
         Haptics.medium();
+        // Abrir el editor de inmediato: el usuario edita sin descargar.
+        if (mounted && _messages.isNotEmpty) {
+          await _editarDocumento(_messages.last);
+        }
       }
     } catch (e) {
       _addMessage(
