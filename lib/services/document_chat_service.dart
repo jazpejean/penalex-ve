@@ -97,6 +97,13 @@ class DocumentChatService {
     // 1. Clasificación por lenguaje natural (catálogo + requisitos del COPP)
     final tipoCatalogo = CatalogoDocumentos.clasificar(userMessage);
     if (tipoCatalogo != null) {
+      // Si el usuario ya describió el caso con detalle, generar el escrito
+      // de una vez. Preguntar campo por campo cuando ya dio el contexto es
+      // lo que hacía inútil el redactor.
+      final palabras = userMessage.trim().split(RegExp(r'\s+')).length;
+      if (palabras >= 12) {
+        return await _generarDocumentoLibre(userMessage);
+      }
       return await _iniciarDocumentoCatalogo(tipoCatalogo,
           promptOriginal: userMessage);
     }
