@@ -66,6 +66,17 @@ class DocumentChatService {
     final contextoDoctrinal = await _obtenerDoctrinasContexto(consulta);
 
     final prompt = 'Redacta un escrito legal venezolano EXTENSO y FUNDAMENTADO. '
+        'PROHIBIDO EL RELLENO: no incluyas meta-comentarios como "ADVERTENCIA '
+        'PRELIMINAR DEL ANALISTA", "Se advierte", "Debe distinguirse", "Es '
+        'importante señalar" ni explicaciones sobre cómo redactaste. El escrito '
+        'empieza con la identificación del tribunal y las partes, y termina con '
+        'el petitorio. Nada más.\n'
+        'MÍNIMO TRES VICIOS: un recurso de apelación contra una sentencia '
+        'absolutoria debe atacar al menos tres frentes (por ejemplo: falta de '
+        'motivación, incongruencia, valoración arbitraria de pruebas, errónea '
+        'aplicación de la norma, quebrantamiento de formas sustanciales). Si la '
+        'sentencia solo tiene uno, explica por qué los demás no aplican.\n\n'
+        
         'REGLA IMPERATIVA SOBRE EL LAPSO: si el caso es de VIOLENCIA DE GÉNERO, '
         'el recurso de apelación se interpone dentro de los TRES (3) DÍAS '
         'HÁBILES siguientes a la notificación, conforme al ARTÍCULO 109 de la '
