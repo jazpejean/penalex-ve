@@ -66,6 +66,15 @@ class DocumentChatService {
     final contextoDoctrinal = await _obtenerDoctrinasContexto(consulta);
 
     final prompt = 'Redacta un escrito legal venezolano EXTENSO y FUNDAMENTADO. '
+        'REGLA IMPERATIVA SOBRE EL LAPSO: si el caso es de VIOLENCIA DE GÉNERO, '
+        'el recurso de apelación se interpone dentro de los TRES (3) DÍAS '
+        'HÁBILES siguientes a la notificación, conforme al ARTÍCULO 109 de la '
+        'Ley Orgánica sobre el Derecho de las Mujeres a una Vida Libre de '
+        'Violencia. ESTÁ PROHIBIDO citar el artículo 445 del Código Orgánico '
+        'Procesal Penal o el lapso de diez días en casos de violencia de '
+        'género. No cites el artículo 454 (casación) en un recurso de '
+        'apelación. En otras materias, usa el artículo 445 con sus diez días.\n\n'
+        
         'No resumas y no escribas tres párrafos: un recurso de apelación '
         'desarrolla cada vicio en su propio capítulo.\n\n'
         'MÉTODO OBLIGATORIO:\n'
@@ -537,6 +546,17 @@ class DocumentChatService {
         .join('\n');
 
     final String prompt = '''
+REGLA IMPERATIVA SOBRE EL LAPSO:
+- Si el caso es de VIOLENCIA DE GÉNERO (Ley Orgánica sobre el Derecho de las
+  Mujeres a una Vida Libre de Violencia), el recurso de apelación se interpone
+  dentro de los TRES (3) DÍAS HÁBILES siguientes a la notificación, conforme al
+  ARTÍCULO 109 de esa ley.
+- ESTÁ PROHIBIDO citar el artículo 445 del COPP o el lapso de diez días en
+  casos de violencia de género. Si lo haces, el escrito está mal.
+- No cites el artículo 454 del COPP (casación) como referencia en un recurso de
+  apelación: distrae y confunde.
+- En cualquier otra materia, usa el artículo 445 del COPP con sus diez días.
+
 - Nunca uses abreviaturas ni siglas. Escribe los nombres completos: Código Orgánico Procesal Penal (no COPP), Código Penal (no CP), Ley Orgánica para la Protección de Niños, Niñas y Adolescentes (no LOPNNA), Tribunal Supremo de Justicia (no TSJ), Sala Constitucional (no scon), Sala de Casación Penal (no scp), Corte de Apelaciones, Juzgado de Control.
 - MATERIAS ESPECIALES: si el caso es de violencia de género, aplica la Ley Orgánica sobre el Derecho de las Mujeres a una Vida Libre de Violencia. El recurso de apelación se interpone dentro de los TRES (3) días hábiles siguientes a la notificación, conforme al artículo 109 de esa ley, NO el lapso de diez días del artículo 445 del Código Orgánico Procesal Penal. No cites el COPP como norma rectora en materias especiales; cita la ley especial aplicable y, subsidiariamente, el COPP solo si la ley remite a él.
 

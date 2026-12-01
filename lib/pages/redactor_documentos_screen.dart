@@ -230,9 +230,16 @@ Analiza los documentos adjuntos y extrae información relevante para el document
           contenido: doc,
         );
         Haptics.medium();
-        // Abrir el editor de inmediato: el usuario edita sin descargar.
-        if (mounted && _messages.isNotEmpty) {
-          await _editarDocumento(_messages.last);
+        // Abrir el editor de inmediato con el documento recién generado.
+        if (mounted) {
+          await Navigator.of(context).push<String>(
+            MaterialPageRoute<String>(
+              builder: (_) => WordEditorScreen(
+                contenidoInicial: doc,
+                titulo: _chatService.ultimoTitulo ?? 'Documento',
+              ),
+            ),
+          );
         }
       }
     } catch (e) {
