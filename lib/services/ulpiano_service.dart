@@ -124,7 +124,7 @@ El usuario quiere que ANALICES un documento/caso (puede venir como texto adjunto
         return '''
 MODO: GENERACIÓN DE CITAS JURÍDICAS.
 El usuario quiere una cita en formato correcto. Haz lo siguiente:
-- Si menciona una sentencia, preséntala en formato académico-forense venezolano: Tribunal/Sala, número de sentencia, fecha (día de mes de año), ponente, expediente, y URL si está disponible en las fuentes.
+- Si menciona una sentencia, cítala SOLO con: Sala, número de sentencia, fecha (día de mes de año) y magistrado ponente. No incluyas expedientes, códigos internos ni identificadores con guiones: no son citas válidas.
 - Si menciona un artículo, cítalo con su ley (ej. "Artículo 457 del Código Orgánico Procesal Penal").
 - Usa SOLO los datos que aparecen en las fuentes proporcionadas. Si falta algún dato (ponente, fecha), indícalo como [DATO FALTANTE] en vez de inventarlo.
 - Ofrece la cita completa y una versión abreviada (tipo "SCP, nº X, fecha, ponente").''';
