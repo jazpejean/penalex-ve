@@ -422,16 +422,27 @@ class RAGService {
       final List<dynamic> filas = await Supabase.instance.client
           .from('sentencias')
           .select('*')
-          .inFilter('id', ids)
-          .limit(limit);
+          .inFilter('id', ids);
 
-      return filas
-          .map((dynamic f) =>
-              SentenciaModel.fromSupabase(f as Map<String, dynamic>))
-          .where((SentenciaModel s) =>
-              s.numeroSentencia.isNotEmpty && s.numeroSentencia != 'null')
-          .take(limit)
-          .toList();
+      // Respetar el orden de relevancia que devolvió el worker: Supabase
+      // devuelve las filas en orden arbitrario y perdíamos las correctas.
+      final Map<String, Map<String, dynamic>> porId =
+          <String, Map<String, dynamic>>{};
+      for (final dynamic f in filas) {
+        final Map<String, dynamic> fila = f as Map<String, dynamic>;
+        porId[fila['id'].toString()] = fila;
+      }
+
+      final List<SentenciaModel> ordenadas = <SentenciaModel>[];
+      for (final String id in ids) {
+        final Map<String, dynamic>? fila = porId[id];
+        if (fila == null) continue;
+        final SentenciaModel s = SentenciaModel.fromSupabase(fila);
+        if (s.numeroSentencia.isNotEmpty && s.numeroSentencia != 'null') {
+          ordenadas.add(s);
+        }
+      }
+      return ordenadas.take(limit).toList();
     } catch (e) {
       debugPrint('⚠️ RAG semántico (worker) falló: $e');
       return [];
