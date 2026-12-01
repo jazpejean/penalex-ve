@@ -22,6 +22,10 @@ import 'package:provider/provider.dart';
 import '../providers/expediente_activo_provider.dart';
 import '../widgets/selector_expediente_sheet.dart';
 import '../config/app_tokens.dart';
+import 'package:archive/archive.dart';
+import 'package:xml/xml.dart';
+import 'dart:convert';
+import 'package:syncfusion_flutter_pdf/pdf.dart' as sfpdf;
 
 class RedactorDocumentosScreen extends StatefulWidget {
   /// Instrucción inicial (en lenguaje natural) que se envía automáticamente
@@ -35,6 +39,7 @@ class RedactorDocumentosScreen extends StatefulWidget {
 }
 
 class _RedactorDocumentosScreenState extends State<RedactorDocumentosScreen> {
+  int _membreteVersion = 0;
   final DocumentChatService _chatService = DocumentChatService();
   final TemplateService _templateService = TemplateService();
   final ImagePicker _imagePicker = ImagePicker();
@@ -170,10 +175,16 @@ class _RedactorDocumentosScreenState extends State<RedactorDocumentosScreen> {
               );
               extractedText += '\n\n=== ${attachment.fileName} ===\n$textoVision';
             } else if (attachment.type == AttachmentType.pdf) {
-              // TODO: Implementar extracción de texto de PDF
-              extractedText += '\n\n=== ${attachment.fileName} ===\n📄 Archivo PDF adjunto';
+              final String textoPdf = await _extraerTextoPdf(attachment.filePath);
+              extractedText += '\n\n=== ${attachment.fileName} ===\n'
+                  '${textoPdf.isEmpty ? '⚠️ PDF sin texto extraíble' : textoPdf}';
             } else if (attachment.type == AttachmentType.document) {
-              extractedText += '\n\n=== ${attachment.fileName} ===\n📝 Documento adjunto';
+              final String textoDoc =
+                  attachment.filePath.toLowerCase().endsWith('.docx')
+                      ? await _extraerTextoDocx(attachment.filePath)
+                      : '';
+              extractedText += '\n\n=== ${attachment.fileName} ===\n'
+                  '${textoDoc.isEmpty ? '📝 Documento adjunto' : textoDoc}';
             }
           } catch (e) {
             extractedText += '\n\n=== ${attachment.fileName} ===\n⚠️ No se pudo extraer texto: $e';
@@ -422,7 +433,7 @@ Analiza los documentos adjuntos y extrae información relevante para el document
                   if (config.url != null)
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: Image.network(config.url!, height: 100, fit: BoxFit.contain),
+                      child: Image.network('${config.url}?v=$_membreteVersion', height: 100, fit: BoxFit.contain),
                     )
                   else
                     Text(
@@ -538,6 +549,7 @@ Analiza los documentos adjuntos y extrae información relevante para el document
       if (picked == null) return;
       final url = await MembreteService.subirMembrete(File(picked.path));
       if (mounted) {
+        setState(() => _membreteVersion++);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(url != null ? '✅ Membrete guardado' : '❌ Error al guardar el membrete'),
@@ -550,6 +562,41 @@ Analiza los documentos adjuntos y extrae información relevante para el document
           SnackBar(content: Text('❌ Error: $e')),
         );
       }
+    }
+  }
+
+  /// Extrae el texto de un PDF (sentencias que adjunta el abogado).
+  Future<String> _extraerTextoPdf(String ruta) async {
+    try {
+      final bytes = await File(ruta).readAsBytes();
+      final doc = sfpdf.PdfDocument(inputBytes: bytes);
+      final texto = sfpdf.PdfTextExtractor(doc).extractText();
+      doc.dispose();
+      return texto.trim();
+    } catch (e) {
+      debugPrint('⚠️ No se pudo extraer el PDF: $e');
+      return '';
+    }
+  }
+
+  /// Extrae el texto de un .docx (la sentencia que adjunta en Word).
+  Future<String> _extraerTextoDocx(String ruta) async {
+    try {
+      final bytes = await File(ruta).readAsBytes();
+      final archivo = ZipDecoder().decodeBytes(bytes);
+      final doc = archivo.findFile('word/document.xml');
+      if (doc == null) return '';
+      final xml = XmlDocument.parse(utf8.decode(doc.content as List<int>));
+      final buffer = StringBuffer();
+      for (final parrafo in xml.findAllElements('w:p')) {
+        final texto =
+            parrafo.findAllElements('w:t').map((e) => e.innerText).join();
+        if (texto.trim().isNotEmpty) buffer.writeln(texto);
+      }
+      return buffer.toString().trim();
+    } catch (e) {
+      debugPrint('⚠️ No se pudo extraer el DOCX: $e');
+      return '';
     }
   }
 
