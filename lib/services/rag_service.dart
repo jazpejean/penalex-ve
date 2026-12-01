@@ -72,6 +72,29 @@ class RAGService {
     return buffer.toString().trim();
   }
 
+
+  /// Traduce la abreviatura de la sala a su nombre completo.
+  static String salaLegible(String sala) {
+    switch (sala.toLowerCase().trim()) {
+      case 'scon':
+        return 'Sala Constitucional';
+      case 'scp':
+        return 'Sala de Casación Penal';
+      case 'scc':
+        return 'Sala de Casación Civil';
+      case 'scs':
+        return 'Sala de Casación Social';
+      case 'spa':
+        return 'Sala Político Administrativa';
+      case 'se':
+        return 'Sala Electoral';
+      case 'sp':
+        return 'Sala Plena';
+      default:
+        return sala;
+    }
+  }
+
   /// Convierte sentencias reales en fuentes citables para el chat.
   static List<MessageSource> construirFuentes(List<SentenciaModel> sentencias) {
     return sentencias.map((s) {
@@ -81,7 +104,7 @@ class RAGService {
         type: SourceType.jurisprudencia,
         title: 'Sentencia Nº ${s.numeroSentencia}',
         reference:
-            '${s.sala} · Ponente: ${s.ponente} · ${s.fechaSentencia}',
+            '${salaLegible(s.sala)} · Ponente: ${s.ponente} · ${s.fechaSentencia}',
         url: url,
         excerpt: contenido.length > 300
             ? '${contenido.substring(0, 300)}...'
@@ -360,7 +383,7 @@ class RAGService {
     final buffer = StringBuffer()
       ..writeln('JURISPRUDENCIA $indice:')
       ..writeln('- Nº de sentencia: ${s.numeroSentencia}')
-      ..writeln('- Sala: ${s.sala}')
+      ..writeln('- Sala: ${salaLegible(s.sala)}')
       ..writeln('- Ponente: ${s.ponente}')
       ..writeln('- Fecha: ${s.fechaSentencia}')
       ..writeln('- Delito/Tema: ${s.delito}');

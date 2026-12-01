@@ -488,6 +488,7 @@ class DocumentChatService {
         .join('\n');
 
     final String prompt = '''
+- Nunca uses abreviaturas ni siglas. Escribe los nombres completos: Código Orgánico Procesal Penal (no COPP), Código Penal (no CP), Ley Orgánica para la Protección de Niños, Niñas y Adolescentes (no LOPNNA), Tribunal Supremo de Justicia (no TSJ), Sala Constitucional (no scon), Sala de Casación Penal (no scp), Corte de Apelaciones, Juzgado de Control.
 Eres un asistente jurídico venezolano. Del documento adjunto, extrae los datos
 que pide el formulario.
 
