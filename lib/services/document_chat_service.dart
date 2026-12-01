@@ -66,6 +66,22 @@ class DocumentChatService {
     final contextoDoctrinal = await _obtenerDoctrinasContexto(consulta);
 
     final prompt = 'Redacta un escrito legal venezolano EXTENSO y FUNDAMENTADO. '
+        'GUÍA DE VICIOS EN VIOLENCIA DE GÉNERO (apelación de absolutoria): '
+        'busca y desarrolla al menos estos frentes: '
+        '(1) SILENCIO DE PRUEBA: omisión de valorar el informe psicológico, el '
+        'reconocimiento médico legal o testigos que corroboran; '
+        '(2) VALORACIÓN ARBITRARIA DEL TESTIMONIO: descartar a la víctima por '
+        'contradicciones menores sin analizar persistencia en la incriminación '
+        'ni corroboraciones; '
+        '(3) FALTA DE PERSPECTIVA DE GÉNERO: no aplicar la Ley Orgánica ni la '
+        'jurisprudencia de la Sala Constitucional (sentencia 486/2010) sobre '
+        'juzgar con enfoque de género; '
+        '(4) ERRÓNEA APLICACIÓN DEL IN DUBIO PRO REO: resolver la duda con '
+        'inferencias (celos, motivación espuria) en lugar de hechos probados; '
+        '(5) FALTA DE PRONUNCIAMIENTO sobre la violencia física y psicológica '
+        'cuando la acusación comprende varios delitos; '
+        '(6) CONTRADICCIÓN O ILOGICIDAD en la motivación.\n\n'
+        
         'PROHIBIDO EL RELLENO: no incluyas meta-comentarios como "ADVERTENCIA '
         'PRELIMINAR DEL ANALISTA", "Se advierte", "Debe distinguirse", "Es '
         'importante señalar" ni explicaciones sobre cómo redactaste. El escrito '
