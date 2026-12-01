@@ -30,6 +30,31 @@ class DocumentChatService {
   String? get ultimoTitulo => _ultimoTitulo;
 
   /// Genera un documento a partir de una indicación libre (sin catálogo).
+
+  /// Doctrinas académicas relevantes para fundamentar el escrito.
+  Future<String> _obtenerDoctrinasContexto(String consulta) async {
+    try {
+      final doctrinas =
+          await RAGService.buscarDoctrinasAcademicasRelevantes(consulta: consulta, limit: 3);
+      if (doctrinas.isEmpty) return '';
+      final buffer = StringBuffer();
+      for (final d in doctrinas) {
+        final autor = (d['autor'] ?? '').toString();
+        final obra = (d['obra'] ?? '').toString();
+        final pagina = (d['pagina'] ?? '').toString();
+        final cita = (d['cita'] ?? d['texto'] ?? '').toString();
+        if (cita.isEmpty) continue;
+        buffer.writeln('- ${autor.isNotEmpty ? '$autor, ' : ''}'
+            '${obra.isNotEmpty ? '$obra' : ''}'
+            '${pagina.isNotEmpty ? ', p. $pagina' : ''}: "$cita"');
+      }
+      return buffer.toString().trim();
+    } catch (e) {
+      debugPrint('⚠️ Doctrinas no disponibles: $e');
+      return '';
+    }
+  }
+
   Future<String> _generarDocumentoLibre(String userMessage) async {
     _ultimoDocumento = null;
     _ultimoTitulo = null;
@@ -38,6 +63,7 @@ class DocumentChatService {
     final contextoLegal = await _obtenerLeyesContexto(consulta);
     final contextoJurisprudencial =
         await _obtenerJurisprudenciaContexto(consulta);
+    final contextoDoctrinal = await _obtenerDoctrinasContexto(consulta);
 
     final prompt = 'Redacta un escrito/documento legal venezolano a partir de '
         'la siguiente indicación del usuario. Determina el tipo de documento y '
@@ -45,10 +71,14 @@ class DocumentChatService {
         'correcta (imputado en control, acusado en juicio, penado en ejecución). '
         'Adapta el formato a las indicaciones; si falta un dato esencial, '
         'indícalo al final en "DATOS FALTANTES" (NO dejes marcadores [Completar]). '
-        'Escribe el documento completo.\n\n'
+        'Escribe el documento completo y BIEN FUNDAMENTADO: cada afirmación '
+        'jurídica debe apoyarse en un artículo, una sentencia o un autor. '
+        'Cita las sentencias con número, sala, fecha y ponente; las doctrinas '
+        'con autor, obra y página.\n\n'
         'INDICACIÓN: $userMessage\n\n'
         '${contextoLegal.isNotEmpty ? 'LEYES: $contextoLegal\n\n' : ''}'
-        '${contextoJurisprudencial.isNotEmpty ? 'JURISPRUDENCIA: $contextoJurisprudencial\n\n' : ''}';
+        '${contextoJurisprudencial.isNotEmpty ? 'JURISPRUDENCIA: $contextoJurisprudencial\n\n' : ''}'
+        '${contextoDoctrinal.isNotEmpty ? 'DOCTRINA: $contextoDoctrinal\n\n' : ''}';
 
     final documento = await _askAI(prompt);
     _ultimoDocumento = documento;
