@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 /// Extractor de texto para `.doc` (Word 97-2003), sin IA.
