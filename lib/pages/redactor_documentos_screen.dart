@@ -369,6 +369,28 @@ Analiza los documentos adjuntos y extrae información relevante para el document
 
   /// Abre el editor Word (Quill) con el documento generado; al guardar,
   /// actualiza el mensaje en el chat y persiste la versión editada.
+
+  /// Abre el editor con el último documento generado (si existe).
+  Future<void> _abrirEditorActual() async {
+    final String? doc = _chatService.ultimoDocumento;
+    if (doc == null || doc.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Aún no has generado un documento. Pídelo primero.'),
+        ),
+      );
+      return;
+    }
+    await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => WordEditorScreen(
+          contenidoInicial: doc,
+          titulo: _chatService.ultimoTitulo ?? 'Documento',
+        ),
+      ),
+    );
+  }
+
   Future<void> _editarDocumento(ChatMessage message) async {
     final contenido = _limpiarContenidoDocumento(message.content);
     if (contenido.isEmpty) return;
@@ -657,6 +679,11 @@ color: AppColors.dorado,
             icon: const Icon(Icons.badge_outlined),
             onPressed: _mostrarMembrete,
             tooltip: 'Membrete / logo',
+          ),
+          IconButton(
+            icon: const Icon(Icons.edit_document, color: AppColors.dorado),
+            onPressed: _abrirEditorActual,
+            tooltip: 'Editor de documentos',
           ),
           IconButton(
             icon: const Icon(Icons.history),
