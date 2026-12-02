@@ -323,26 +323,6 @@ async function leyesD1(env, url) {
     return json(200, { resultados: results || [] });
   }
 
-  // GET /doctrinas/buscar?q=...&limite=8
-  if (url.pathname === '/doctrinas/buscar') {
-    const q = (url.searchParams.get('q') || '').trim();
-    if (!q) return json(400, { error: 'falta q' });
-    const limite = Math.min(Math.max(parseInt(url.searchParams.get('limite') || '8', 10) || 8, 1), 30);
-    const { results } = await db
-      .prepare(
-        `SELECT d.titulo, d.autor, d.obra, d.pagina,
-                snippet(doctrinas_fts, 0, '', '', '…', 30) AS extracto
-         FROM doctrinas_fts
-         JOIN doctrinas d ON d.id = doctrinas_fts.rowid
-         WHERE doctrinas_fts MATCH ?
-         ORDER BY bm25(doctrinas_fts)
-         LIMIT ?`,
-      )
-      .bind(q, limite)
-      .all();
-    return json(200, { resultados: results || [] });
-  }
-
   // GET /leyes/:codigo/:numero
   const m = url.pathname.match(/^\/leyes\/([^/]+)\/([^/]+)$/);
   if (m) {
@@ -363,6 +343,32 @@ async function leyesD1(env, url) {
   return json(404, { error: 'ruta no encontrada' });
 }
 
+
+/** Doctrinas en D1: búsqueda de texto completo. */
+async function doctrinasD1(env, url) {
+  const db = env.DB_LEYES;
+  if (!db) return json(500, { error: 'D1 no configurado' });
+  if (url.pathname !== '/doctrinas/buscar') {
+    return json(404, { error: 'no encontrado' });
+  }
+  const q = (url.searchParams.get('q') || '').trim();
+  if (!q) return json(400, { error: 'falta q' });
+  const limite = Math.min(Math.max(parseInt(url.searchParams.get('limite') || '8', 10) || 8, 1), 30);
+  const { results } = await db
+    .prepare(
+      `SELECT d.titulo, d.autor, d.obra, d.pagina,
+              snippet(doctrinas_fts, 0, '', '', '…', 30) AS extracto
+       FROM doctrinas_fts
+       JOIN doctrinas d ON d.id = doctrinas_fts.rowid
+       WHERE doctrinas_fts MATCH ?
+       ORDER BY bm25(doctrinas_fts)
+       LIMIT ?`,
+    )
+    .bind(q, limite)
+    .all();
+  return json(200, { resultados: results || [] });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -377,6 +383,14 @@ export default {
         return json(200, { token });
       } catch (e) {
         return json(401, { error: 'token inválido: ' + e.message });
+      }
+    }
+
+    if (request.method === 'GET' && url.pathname.startsWith('/doctrinas')) {
+      try {
+        return await doctrinasD1(env, url);
+      } catch (e) {
+        return json(500, { error: 'doctrinas falló: ' + e.message });
       }
     }
 
