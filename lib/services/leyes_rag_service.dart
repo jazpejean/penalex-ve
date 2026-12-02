@@ -46,7 +46,20 @@ class LeyesRAGService {
       final body = jsonDecode(res.body) as Map<String, dynamic>;
       final resultados = (body['resultados'] as List<dynamic>? ?? [])
           .cast<Map<String, dynamic>>();
-      return resultados.map((r) {
+
+      // Qdrant devuelve top-k aunque no haya relación real: con "dolo
+      // eventual" traía el Código de Ética o Precios Justos con score < 0,5.
+      // Se descarta lo que no supere un umbral mínimo de similitud.
+      final relevantes = resultados.where((r) {
+        final score = (r['score'] as num? ?? 0).toDouble();
+        return score >= 0.55;
+      }).toList();
+      if (relevantes.isEmpty) {
+        debugPrint('⚠️ Sin artículos con similitud suficiente (umbral 0.55)');
+        return [];
+      }
+
+      return relevantes.map((r) {
         final reg = RegistroArticulo(
           slug: (r['ley'] as String? ?? '').toLowerCase().replaceAll(' ', '-'),
           leyNombre: r['ley'] as String? ?? '',
