@@ -323,6 +323,26 @@ async function leyesD1(env, url) {
     return json(200, { resultados: results || [] });
   }
 
+  // GET /doctrinas/buscar?q=...&limite=8
+  if (url.pathname === '/doctrinas/buscar') {
+    const q = (url.searchParams.get('q') || '').trim();
+    if (!q) return json(400, { error: 'falta q' });
+    const limite = Math.min(Math.max(parseInt(url.searchParams.get('limite') || '8', 10) || 8, 1), 30);
+    const { results } = await db
+      .prepare(
+        `SELECT d.titulo, d.autor, d.obra, d.pagina,
+                snippet(doctrinas_fts, 0, '', '', '…', 30) AS extracto
+         FROM doctrinas_fts
+         JOIN doctrinas d ON d.id = doctrinas_fts.rowid
+         WHERE doctrinas_fts MATCH ?
+         ORDER BY bm25(doctrinas_fts)
+         LIMIT ?`,
+      )
+      .bind(q, limite)
+      .all();
+    return json(200, { resultados: results || [] });
+  }
+
   // GET /leyes/:codigo/:numero
   const m = url.pathname.match(/^\/leyes\/([^/]+)\/([^/]+)$/);
   if (m) {
