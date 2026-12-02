@@ -76,7 +76,7 @@ def bajar_todo(base, key):
     filas = []
     offset = 0
     while True:
-        url = f"{base}/rest/v1/sentencias?select=id,fecha&limit={PAGINA}&offset={offset}"
+        url = f"{base}/rest/v1/sentencias?select=id,fecha&limit={PAGINA}&offset={offset}&order=id.asc"
         req = urllib.request.Request(url, headers={
             'apikey': key,
             'Authorization': f'Bearer {key}',
