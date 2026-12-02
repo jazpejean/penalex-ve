@@ -8,6 +8,7 @@ import 'rag_service.dart';
 import 'leyes_rag_service.dart';
 import 'leyes_repositorio_service.dart';
 import 'catalogo_documentos.dart';
+import 'package:flutter/services.dart';
 
 class DocumentChatService {
   final TemplateService _templateService = TemplateService();
@@ -55,6 +56,43 @@ class DocumentChatService {
     }
   }
 
+  /// Carga los artículos relevantes de la Ley de Violencia desde el asset
+  /// (texto vigente), porque esa ley no está indexada en Qdrant.
+  Future<String> _obtenerLodDesdeAssets(
+      {List<String> numeros = const <String>[]}) async {
+    try {
+      final String crudo = await rootBundle.loadString(
+          'assets/data/leyes/ley_organica_sobre_el_derecho_de_las_mujeres_a_una_vida_libre_de_violencia_2021.json');
+      final Map<String, dynamic> data =
+          jsonDecode(crudo) as Map<String, dynamic>;
+      final List<dynamic> arts =
+          (data['articulos'] as List<dynamic>?) ?? <dynamic>[];
+      final StringBuffer buffer = StringBuffer();
+      for (final dynamic a in arts) {
+        final Map<String, dynamic> art = a as Map<String, dynamic>;
+        final String num =
+            (art['numero_texto'] ?? art['numero'] ?? '').toString().trim();
+        if (numeros.isNotEmpty && !numeros.contains(num)) continue;
+        final String titulo = (art['titulo'] ?? '').toString().trim();
+        final List<dynamic> parrafos =
+            (art['parrafos'] as List<dynamic>?) ?? <dynamic>[];
+        final String texto = parrafos
+            .map((dynamic p) =>
+                ((p as Map<String, dynamic>)['texto'] ?? '').toString())
+            .join('\n')
+            .trim();
+        if (texto.isEmpty) continue;
+        buffer.writeln('Artículo $num. $titulo');
+        buffer.writeln(texto);
+        buffer.writeln();
+      }
+      return buffer.toString().trim();
+    } catch (e) {
+      debugPrint('⚠️ No se pudo leer la Ley de Violencia: $e');
+      return '';
+    }
+  }
+
   Future<String> _generarDocumentoLibre(String userMessage) async {
     _ultimoDocumento = null;
     _ultimoTitulo = null;
@@ -64,6 +102,11 @@ class DocumentChatService {
     final contextoJurisprudencial =
         await _obtenerJurisprudenciaContexto(consulta);
     final contextoDoctrinal = await _obtenerDoctrinasContexto(consulta);
+
+    // La Ley de Violencia no está en Qdrant: se lee del asset para citarla
+    // con su texto vigente y no de memoria.
+    final String contextoLod = await _obtenerLodDesdeAssets(
+        numeros: const <String>['39', '42', '43', '53', '56', '109']);
 
     final prompt = 'Redacta un escrito legal venezolano EXTENSO y FUNDAMENTADO. '
         'GUÍA DE VICIOS EN VIOLENCIA DE GÉNERO (apelación de absolutoria): '
@@ -129,7 +172,8 @@ class DocumentChatService {
         'INDICACIÓN: $userMessage\n\n'
         '${contextoLegal.isNotEmpty ? 'LEYES: $contextoLegal\n\n' : ''}'
         '${contextoJurisprudencial.isNotEmpty ? 'JURISPRUDENCIA: $contextoJurisprudencial\n\n' : ''}'
-        '${contextoDoctrinal.isNotEmpty ? 'DOCTRINA: $contextoDoctrinal\n\n' : ''}';
+        '${contextoDoctrinal.isNotEmpty ? 'DOCTRINA: $contextoDoctrinal\n\n' : ''}'
+        '${contextoLod.isNotEmpty ? 'LEY DE VIOLENCIA (texto vigente): $contextoLod\n\n' : ''}';
 
     final documento = await _askAI(prompt);
     _ultimoDocumento = documento;
