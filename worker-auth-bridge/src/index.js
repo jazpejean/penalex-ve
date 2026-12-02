@@ -22,6 +22,7 @@ const CERT_URL =
 const MODELO_EMBEDDING = '@cf/baai/bge-m3';
 
 import { servirHtmlConSeo } from './seo_jurisprudencia.js';
+import { consultaJuridica, redactarEscrito } from './rag.js';
 import { paginaBuscador } from './buscador_juridico.js';
 import {
   servirPaginaLeyes,
@@ -163,23 +164,29 @@ async function mintSupabaseJwt(user, env) {
 
 /** Genera el embedding 1024-d de un texto con Workers AI (bge-m3). */
 async function generarEmbedding(env, texto) {
+  // Endpoint NATIVO /ai/run/<model> (el /ai/v1/embeddings devolvía 404).
   const url =
     'https://api.cloudflare.com/client/v4/accounts/' +
     env.CF_AI_ACCOUNT_ID +
-    '/ai/v1/embeddings';
+    '/ai/run/' +
+    MODELO_EMBEDDING;
   const res = await fetch(url, {
     method: 'POST',
     headers: {
       Authorization: 'Bearer ' + env.CF_AI_API_KEY,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ model: MODELO_EMBEDDING, input: [texto] }),
+    body: JSON.stringify({ text: [texto] }),
   });
   if (!res.ok) throw new Error('embedding HTTP ' + res.status);
   const data = await res.json();
-  // La API REST de Workers AI devuelve { object, data: [...] }.
-  const vec = data?.data?.[0]?.embedding;
-  if (!Array.isArray(vec)) throw new Error('respuesta de embedding inválida');
+  // Formato nativo: { result: { data: [[...]] } } o { result: { shape, data } }.
+  const r = data?.result ?? data;
+  let vec = r?.data?.[0] ?? r?.data;
+  if (Array.isArray(vec) && Array.isArray(vec[0])) vec = vec[0];
+  if (!Array.isArray(vec) || typeof vec[0] !== 'number') {
+    throw new Error('respuesta de embedding inválida');
+  }
   return vec;
 }
 
@@ -281,6 +288,61 @@ async function buscarSemantica(env, body) {
   };
 }
 
+
+/** Leyes en D1: catálogo, artículo puntual y búsqueda de texto completo. */
+async function leyesD1(env, url) {
+  const db = env.DB_LEYES;
+  if (!db) return json(500, { error: 'D1 no configurado' });
+
+  // GET /leyes
+  if (url.pathname === '/leyes') {
+    const { results } = await db
+      .prepare('SELECT codigo, nombre, rama, anio, num_articulos FROM leyes ORDER BY nombre')
+      .all();
+    return json(200, { leyes: results || [] });
+  }
+
+  // GET /leyes/buscar?q=...&limite=8
+  if (url.pathname === '/leyes/buscar') {
+    const q = (url.searchParams.get('q') || '').trim();
+    if (!q) return json(400, { error: 'falta q' });
+    const limite = Math.min(Math.max(parseInt(url.searchParams.get('limite') || '8', 10) || 8, 1), 30);
+    const { results } = await db
+      .prepare(
+        `SELECT a.ley_codigo, l.nombre AS ley, a.numero, a.titulo,
+                snippet(articulos_fts, 0, '', '', '…', 24) AS extracto
+         FROM articulos_fts
+         JOIN articulos a ON a.id = articulos_fts.rowid
+         JOIN leyes l ON l.codigo = a.ley_codigo
+         WHERE articulos_fts MATCH ?
+         ORDER BY bm25(articulos_fts)
+         LIMIT ?`,
+      )
+      .bind(q, limite)
+      .all();
+    return json(200, { resultados: results || [] });
+  }
+
+  // GET /leyes/:codigo/:numero
+  const m = url.pathname.match(/^\/leyes\/([^/]+)\/([^/]+)$/);
+  if (m) {
+    const codigo = decodeURIComponent(m[1]);
+    const numero = decodeURIComponent(m[2]);
+    const art = await db
+      .prepare(
+        `SELECT l.nombre AS ley, a.numero, a.titulo, a.texto, a.seccion
+         FROM articulos a JOIN leyes l ON l.codigo = a.ley_codigo
+         WHERE a.ley_codigo = ? AND a.numero = ? LIMIT 1`,
+      )
+      .bind(codigo, numero)
+      .first();
+    if (!art) return json(404, { error: 'artículo no encontrado' });
+    return json(200, art);
+  }
+
+  return json(404, { error: 'ruta no encontrada' });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -298,12 +360,47 @@ export default {
       }
     }
 
+    if (request.method === 'GET' && url.pathname.startsWith('/leyes')) {
+      try {
+        return await leyesD1(env, url);
+      } catch (e) {
+        return json(500, { error: 'leyes falló: ' + e.message });
+      }
+    }
+
     if (request.method === 'POST' && url.pathname === '/buscar/semantica') {
       try {
         const body = await request.json();
         return json(200, await buscarSemantica(env, body));
       } catch (e) {
         return json(500, { error: 'semántica falló: ' + e.message });
+      }
+    }
+
+    // POST /redactar — genera un escrito jurídico fundamentado con la base.
+    if (request.method === 'POST' && url.pathname === '/redactar') {
+      try {
+        const body = await request.json();
+        const r = await redactarEscrito(env, body, { generarEmbedding, buscarQdrant, debug });
+        return json(r.error ? 400 : 200, r);
+      } catch (e) {
+        return json(500, { error: 'redactar falló: ' + e.message });
+      }
+    }
+
+    // POST /consulta — pregunta en lenguaje natural a la base jurídica.
+    // Devuelve respuesta redactada con citas [n] y las fuentes verificables.
+    if (request.method === 'POST' && url.pathname === '/consulta') {
+      try {
+        const body = await request.json();
+        const r = await consultaJuridica(env, body, {
+          generarEmbedding,
+          buscarQdrant,
+          debug,
+        });
+        return json(r.error ? 400 : 200, r);
+      } catch (e) {
+        return json(500, { error: 'consulta falló: ' + e.message });
       }
     }
 

@@ -24,3 +24,7 @@ bucket_name = "penalex-ve-v2"
 #   QDRANT_API_KEY           — API key de Qdrant Cloud
 #   CF_AI_ACCOUNT_ID         — cuenta Cloudflare para Workers AI (bge-m3)
 #   CF_AI_API_KEY            — token de Workers AI (Bearer)
+[[d1_databases]]
+binding = "DB_LEYES"
+database_name = "penalex-leyes"
+database_id = "d88c8d22-8230-4049-9a74-756a4a8eb2a4"
