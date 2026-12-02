@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /dashboard
+
+# Rastreadores de IA agresivos: no aportan tráfico y consumen ancho de banda.
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: SeobilityBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+# WordPress: este sitio no lo usa, solo recibe escaneos.
+User-agent: *
+Disallow: /wp-admin/
+Disallow: /wp-login.php
+Disallow: /xmlrpc.php
+
+Sitemap: https://penalexve.com/sitemap.xml
