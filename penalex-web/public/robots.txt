@@ -1,22 +1,31 @@
 User-agent: *
 Allow: /
+Crawl-delay: 1
 Disallow: /login
 Disallow: /dashboard
+Disallow: /wp-admin/
+Disallow: /wp-login.php
 
-# Rastreadores de IA agresivos: no aportan tráfico y consumen ancho de banda.
+# Rastreadores de IA: se permiten para que citen el contenido.
 User-agent: ClaudeBot
-Disallow: /
+Allow: /
+Crawl-delay: 2
 
+User-agent: GPTBot
+Allow: /
+Crawl-delay: 2
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+# Basura que solo escanea.
 User-agent: SeobilityBot
 Disallow: /
 
 User-agent: Bytespider
 Disallow: /
-
-# WordPress: este sitio no lo usa, solo recibe escaneos.
-User-agent: *
-Disallow: /wp-admin/
-Disallow: /wp-login.php
-Disallow: /xmlrpc.php
 
 Sitemap: https://penalexve.com/sitemap.xml

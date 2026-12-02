@@ -373,8 +373,9 @@ export default {
   async fetch(request, env) {
   // Bloquear rastreadores de IA que no aportan tráfico y saturan el Worker.
   const ua = (request.headers.get('user-agent') || '').toLowerCase();
+  // ClaudeBot se deja pasar: indexar en IA es visibilidad para Penalex.
+  // Solo se bloquean escaneos basura y rastreadores que no citan la fuente.
   if (
-    ua.includes('claudebot') ||
     ua.includes('seobilitybot') ||
     ua.includes('bytespider') ||
     ua.includes('wp-admin')

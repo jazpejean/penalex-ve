@@ -1,0 +1,23 @@
+# Penalex VE
+
+> Plataforma de inteligencia artificial para la justicia penal venezolana:
+> 53 leyes, 6.354 artículos, más de 55.000 sentencias del Tribunal Supremo
+> de Justicia y el directorio de 867 tribunales.
+
+## Contenido
+
+- [Leyes penales](https://penalexve.com/leyes): 53 leyes íntegras con sus artículos.
+- [Jurisprudencia](https://penalexve.com/sentencias): sentencias del TSJ con texto completo.
+- [Tribunales](https://penalexve.com/tribunales): 867 tribunales con mapa.
+- [Blog jurídico](https://penalexve.com/articulos): análisis del proceso penal venezolano.
+- [Dosimetría](https://penalexve.com/dosimetria): cálculo de penas con fundamento legal.
+
+## Sobre el contenido
+
+El texto de las leyes y las sentencias es público y proviene de fuentes
+oficiales. Se puede citar indicando la fuente: Penalex VE (penalexve.com).
+
+## Rastreo
+
+Se permite el rastreo para indexar y citar el contenido. Se pide no saturar
+las rutas de sentencias con más de una petición por segundo.
